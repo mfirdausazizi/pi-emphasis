@@ -39,6 +39,28 @@ describe("pills", () => {
 	});
 });
 
+describe("Markdown statuses", () => {
+	test("only the terminal turns bold status words into pills", () => {
+		const reply = "**Result:** **Passed** 12/12 → **Needs you**. **Check:** open the app.";
+		expect(decorate(reply, palette)).toBe(decorate("**Result:** [[Passed]] 12/12 → [[Needs you]]. **Check:** open the app.", palette));
+		expect(decorate("**Passed** 12/12", { bold: (s) => s })).toBe("**Passed** 12/12");
+	});
+	test("a leading Decision is a status, but Decision: is a label", () => {
+		expect(plain("- **Decision**")).toBe("- |\uf126 Decision|");
+		expect(plain("**Decision:** ship")).toBe("**<mdLink>\uf126 Decision:</>** ship");
+	});
+	test("ordinary emphasis and incomplete streaming text stay out of pills", () => {
+		expect(plain("**New York** and **live** and **Done later**")).toBe("**<mdLink>New York</>** and **<mdLink>live</>** and **<mdLink>Done later</>**");
+		expect(plain("**Passed*")).not.toContain("|");
+		expect(plain("***Done***")).not.toContain("|");
+	});
+	test("headings, code and escaped markers stay literal", () => {
+		const text = "## **Done**\n`**Passed**`\n~~~md\n**Failed**\n~~~\n\\*\\*Blocked\\*\\*";
+		expect(plain(text)).toBe(text);
+		expect(plain("`**Done**` **Done**")).toBe("`**Done**` |\uf00c Done|");
+	});
+});
+
 describe("labels", () => {
 	test("a heading takes an icon from its word", () => expect(plain("## Finding")).toBe("## \uf002 Finding"));
 	test("an unknown heading is untouched", () => expect(plain("## What happened")).toBe("## What happened"));
@@ -76,6 +98,7 @@ test("icons can be turned off", () => {
 	process.env.PI_EMPHASIS_PILL_ICONS = "0";
 	try {
 		expect(plain("[[Done]]")).toBe("|Done|");
+		expect(plain("**Done**")).toBe("|Done|");
 		expect(plain("## Finding")).toBe("## Finding");
 	} finally {
 		delete process.env.PI_EMPHASIS_PILL_ICONS;
@@ -87,15 +110,20 @@ describe("reply guidance", () => {
 	test("names every core word, and each one is colored as its tone", () => {
 		for (const [tone, words] of Object.entries(VOCABULARY)) {
 			for (const word of words.core) {
-				expect(text).toContain(`[[${word}]]`);
+				expect(text).toContain(`**${word}**`);
+				expect(decorate(`**${word}**`, palette)).toBe(decorate(`[[${word}]]`, palette));
 				expect(toneOf(word)).toBe(tone as never);
 			}
 		}
-		for (const word of CONTEXT_WORDS) expect(text).toContain(`[[${word}]]`);
+		for (const word of CONTEXT_WORDS) {
+			expect(text).toContain(`**${word}**`);
+			expect(decorate(`**${word}**`, palette)).toBe(decorate(`[[${word}]]`, palette));
+		}
 	});
-	test("every pill it mentions is a known word, so no example teaches an uncolored one", () => {
-		const known = new Set([...Object.values(VOCABULARY).flatMap((w) => w.core), ...CONTEXT_WORDS, "Word"]);
-		for (const [, label] of text.matchAll(/\[\[([^\]]+)\]\]/g)) expect([...known].some((k) => label === k || label.startsWith(`${k} `) || label.startsWith(`${k}:`))).toBe(true);
+	test("teaches standard Markdown with details outside the status", () => {
+		expect(text).toContain("**Result:** **Passed** 12/12");
+		expect(text).not.toContain("[[");
+		expect(text).not.toContain("]]");
 	});
 	test("every lead-in it lists gets an icon", () => {
 		for (const word of ["Check", "Do", "Next", "Unblock", "Left", "Run", "Guard", "Undo", "See"]) {

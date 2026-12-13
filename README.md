@@ -1,12 +1,13 @@
-# Pi Emphasis
+# Pi Emphasis for Moshi
 
-Replies you can scan. This [Pi](https://pi.dev/) extension turns `[[Done]]`, `[[Failed]]` and `[[Needs you]]` into colored pills with icons, gives headings and lead labels an icon from their word, and colors bold text, arrows and tree lines.
+This fork of [John Lindquist’s Pi Emphasis](https://github.com/johnlindquist/pi-emphasis) asks Pi to write standard Markdown. The same reply works in both places:
 
-![A Pi reply about a failed deploy, with colored pills, icons and labels](screenshots/reply.png)
+```markdown
+**Result:** **Passed** 12/12 tests.
+**Next:** **Needs you**. **Check:** open the preview.
+```
 
-The reply above is an invented example about an imagined deploy. This is the same reply without the extension:
-
-![The same reply as plain Markdown, with the pills shown as bracketed words](screenshots/without.png)
+Moshi Chat View shows bold words. Pi’s terminal turns the exact status words into colored pills with icons, leaving the counts and punctuation outside. No device detection or Moshi hook changes are needed. Existing bracket-style replies still render in Pi; the fork does not rewrite chat history.
 
 It changes only what is drawn. Stored messages, copied text and HTML exports keep the original Markdown. It calls no model and costs nothing to run.
 
@@ -24,14 +25,13 @@ Checked on macOS only. Setup takes about two minutes if your terminal already ha
 ## Install
 
 ```sh
-pi install git:github.com/johnlindquist/pi-emphasis
+pi install git:github.com/mfirdausazizi/pi-emphasis@v0.2.0-moshi.1
 ```
 
-Then run `/reload` in Pi, or start Pi again.
+If you already use upstream, replace its entry in the `packages` list of `~/.pi/agent/settings.json` with the tagged source above instead of loading both. Run `/reload` or restart Pi. A tag stays pinned until you choose a new one.
 
-- Update: `pi update --extensions`
-- Try once without installing: `pi -e git:github.com/johnlindquist/pi-emphasis`
-- Remove: `pi remove git:github.com/johnlindquist/pi-emphasis`
+- Try once without installing: `pi -e git:github.com/mfirdausazizi/pi-emphasis@v0.2.0-moshi.1`
+- Remove: `pi remove git:github.com/mfirdausazizi/pi-emphasis@v0.2.0-moshi.1`
 
 ## Set up your terminal
 
@@ -62,7 +62,7 @@ To keep your current font, install only the symbols with `brew install --cask fo
 
 **3. Check it in Pi.** After installing the extension and running `/reload`, ask:
 
-> Reply with one line that uses the pills [[Done]], [[Needs you]], [[Failed]] and [[Costs money]].
+> Reply with the words Done, Needs you, Failed and Costs money on one line, each bold in Markdown.
 
 You should see four rounded pills in green, yellow, soft red and solid red, each with an icon.
 
@@ -80,7 +80,7 @@ An agent writes pills only when it is told how. In Pi's terminal interface the e
 
 - which words to use for each color, and that every failure, ask and unchecked claim needs its pill
 - to open a reply with the kind of work it understood, and to mark consequences and ownership
-- to follow each attention pill with the action it calls for, such as the fastest check after `[[Unverified]]`
+- to follow each attention pill with the action it calls for, such as the fastest check after `**Unverified**`
 - to write labels as plain words, because the extension adds the icons
 
 The word lists in that section are read from the same tables that color the pills, so the rules and the drawing cannot drift apart. It adds about 1,500 tokens to the prompt. Print, JSON and RPC runs do not get the section, since nothing there draws pills.
@@ -89,29 +89,24 @@ To keep the drawing and write your own rules, set `PI_EMPHASIS_GUIDANCE=0`.
 
 ## Pills
 
-Write `[[Word]]` beside the thing it describes. The word decides the color and the icon.
-
-![Every pill word, grouped by color](screenshots/vocabulary.png)
+Use an exact bold status like `**Needs you**`. Match the spelling and case in the table. Put counts and details after it: `**Passed** 12/12`, `**Failed**: 3 tests`. Longer phrases like `**New York**` stay ordinary bold. Use a colon inside a label (`**Decision:**`) to distinguish it from a status (`**Decision**`).
 
 | Color | Meaning | Words |
 |---|---|---|
-| Red | Something is wrong | Failed, Blocked, Broken, Unsafe, Rejected, Down |
-| Yellow | Look here | Needs you, Decision, Unverified, Partial, Skipped, In progress, Pending, At risk, Review, Todo, Stale, Draft |
-| Green | Settled | Done, Passed, Observed, Fixed, Live, Recommended, Keep, Ready, Merged, Safe, Verified, Shipped, Approved, Healthy |
+| Red | Something is wrong | Failed, Blocked, Broken, Unsafe |
+| Yellow | Look here | Needs you, Decision, Unverified, Partial, Skipped, In progress, Pending, At risk |
+| Green | Settled | Done, Passed, Observed, Fixed, Live, Recommended, Keep |
 | Solid red | Consequences | Costs money, Destructive, Irreversible |
 | Cyan | Kind of work | Brainstorm, Investigate, Preview, Implement, Qualify |
 | Solid blue | Ownership | Owned, Shared, Foreign |
-| Soft blue | Context | Inferred, New, Changed, Optional, and any other label |
+| Soft blue | Context | Inferred, New, Changed, Optional |
 
-- **Detail.** A known word may be followed by detail: `[[Passed 12/12]]`, `[[Failed: 3 tests]]`, `[[In progress 40%]]`.
-- **Synonyms.** Completed, Complete, OK and Finished display as Done. Fail, Failing and Error display as Failed. Pass displays as Passed, Waiting as Pending, and Needs review as Review.
-- **Your own icon.** A label that starts with a Nerd Font glyph keeps that glyph.
-- **Length.** A label can be up to 32 characters. Longer ones are left as typed.
+Legacy `[[Done]]` syntax still supports aliases, details and custom labels up to 32 characters in Pi. Those brackets are literal text in other Markdown readers.
 
 ## Labels and shapes
 
 - **Headings and lead labels.** A `##` heading, or bold text at the start of a line or list item, takes an icon when it is one of: Finding, Result, Status, Evidence, Cause, Effect, Fix, Risk, Limits, Cost, Decision, Options, Plan, Next, Why, How, Rule, Example, Checked, Verdict, Rollback, Undo, Review, Scoreboard, Terminal, Folder, File, Branch, Ideas, Pills, Colors, Icons. A trailing colon is fine.
-- **Action lead-ins.** Bold **Check:**, **Do:**, **Next:**, **Unblock:**, **Left:**, **Run:**, **Guard:**, **Undo:** and **See:** take an icon anywhere in a line, so the action that follows a pill is easy to find: `[[Unverified]] the red pills on your screen. **Check:** run /reload.` The colon is required.
+- **Action lead-ins.** Bold **Check:**, **Do:**, **Next:**, **Unblock:**, **Left:**, **Run:**, **Guard:**, **Undo:** and **See:** take an icon anywhere in a line, so the action that follows a pill is easy to find: `**Unverified** on your screen. **Check:** run /reload.` The colon is required.
 - **Bold.** `**anchor term**` keeps its weight and takes the theme's link color.
 - **Marks.** `✓` takes the success color, `✗` the error color, and `→` the accent color.
 - **Trees.** `├──` and `└──` are dimmed so the content stands out.
@@ -133,7 +128,7 @@ To add a word, an icon or a synonym, edit the tables at the top of [`index.ts`](
 
 | You see | Cause | Fix |
 |---|---|---|
-| `[[Done]]` as plain text | The extension is not loaded | Run `/reload`. Check that `pi list` shows pi-emphasis |
+| A bold status in Pi but no pill | Wrong spelling or extension not loaded | Try `**Done**` in an assistant reply. Run `/reload` and check `pi list` for the fork |
 | Boxes or question marks in or around pills | The terminal has no Nerd Font symbols | [Set up your terminal](#set-up-your-terminal), or turn icons and rounded ends off |
 | Icons that overlap the next letter | The font draws its icons two cells wide | Use the "Mono" variant of the Nerd Font, such as JetBrainsMono Nerd Font Mono |
 | Pills that are all one color, in reverse video | Pi's theme has no panel colors, which happens with the `system` theme when the terminal reports none | Choose a theme with `/theme`, such as `dark` |

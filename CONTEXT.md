@@ -4,9 +4,9 @@ Pi Emphasis changes how an assistant reply is drawn in Pi's terminal. It never c
 
 ## Glossary
 
-- **Pill**: `[[Word]]` in a reply, drawn as a rounded chip. Its color and icon come from its word.
-- **Word**: the known term a pill starts with, such as Done or Needs you. Matching ignores case and extra spaces.
-- **Detail**: text after the word inside the same pill, such as the "12/12" in "Passed 12/12".
+- **Pill**: a bold status such as `**Passed**`, drawn as a rounded chip in Pi and ordinary bold in Moshi. Only exact core and context words match. `[[Word]]` remains supported for old replies.
+- **Word**: the known term a pill starts with, such as Done or Needs you. Legacy brackets ignore case and extra spaces.
+- **Detail**: counts or qualifiers outside the bold status (`**Passed** 12/12`). Legacy brackets also accept details inside the pill.
 - **Tone**: the color group a word belongs to: error, warning, success, danger, mode, owner, or neutral for any unknown word.
 - **Synonym**: a word that is displayed as another word, so one state always reads the same (Completed is shown as Done).
 - **Label**: a `##` heading, or bold text that opens a line or list item. A known label takes an icon.
@@ -18,7 +18,7 @@ Pi Emphasis changes how an assistant reply is drawn in Pi's terminal. It never c
 
 All rules live in `index.ts` and are tested in `test/emphasis.test.ts` without Pi running.
 
-- Which tone a word has, and which words agents are told to write: `VOCABULARY` (`core` is taught, `also` is only accepted), read by `toneOf`.
+- Which tone a word has, and which words agents are told to write: `VOCABULARY` (`core` is taught, `also` is legacy only) and `CONTEXT_WORDS`. `STATUS_WORDS` selects which bold spans feed the existing pill renderer.
 - Which icon a pill word has: `PILL_ICONS`.
 - Which words are synonyms: `SYNONYMS`.
 - Which labels take an icon: `LABEL_ICONS`, applied by `withLabelIcon`.
