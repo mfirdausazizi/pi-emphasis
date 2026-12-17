@@ -42,7 +42,7 @@ describe("pills", () => {
 describe("Markdown statuses", () => {
 	test("only the terminal turns bold status words into pills", () => {
 		const reply = "**Result:** **Passed** 12/12 → **Needs you**. **Check:** open the app.";
-		expect(decorate(reply, palette)).toBe(decorate("**Result:** [[Passed]] 12/12 → [[Needs you]]. **Check:** open the app.", palette));
+		expect(decorate(reply, palette)).toBe(decorate("**Result:** [[Passed 12/12]] → [[Needs you]]. **Check:** open the app.", palette));
 		expect(decorate("**Passed** 12/12", { bold: (s) => s })).toBe("**Passed** 12/12");
 	});
 	test("a leading Decision is a status, but Decision: is a label", () => {
@@ -62,6 +62,21 @@ describe("Markdown statuses", () => {
 });
 
 describe("labels", () => {
+	test("groups only short counts and leaves punctuation outside", () => {
+		expect(plain("**Done** 6, **Passed** 12/12.")).toBe("|\uf00c Done 6|, |\uf00c Passed 12/12|.");
+		for (const detail of ["1.5", "10ms", "1/2/3", "2%", "1234567"]) {
+			expect(plain(`**Passed** ${detail}`)).toBe(`|\uf00c Passed| ${detail}`);
+		}
+		expect(plain("**Live** 2")).toBe("|\uf135 Live| 2");
+		expect(plain("[[Done]] 2")).toBe("|\uf00c Done| 2");
+	});
+	test("Malay labels, statuses and actions preserve the language", () => {
+		expect(plain("**Hasil:** **Lulus** 5/5")).toBe("**<mdLink>\uf11e Hasil:</>** |\uf00c Lulus 5/5|");
+		expect(toneOf("Belum disahkan")).toBe("warning");
+		expect(plain("**Gagal**. **Semak:** log")).toBe("|\uf00d Gagal|. **<mdLink>\uf046 Semak:</>** log");
+		expect(plain("## Goal")).toBe("## \uf140 Goal");
+		expect(plain("## Matlamat")).toBe("## \uf140 Matlamat");
+	});
 	test("a heading takes an icon from its word", () => expect(plain("## Finding")).toBe("## \uf002 Finding"));
 	test("an unknown heading is untouched", () => expect(plain("## What happened")).toBe("## What happened"));
 	test("a leading bold label takes an icon, after list markers and tree connectors", () => {

@@ -7,9 +7,11 @@ This fork of [John Lindquist’s Pi Emphasis](https://github.com/johnlindquist/p
 **Next:** **Needs you**. **Check:** open the preview.
 ```
 
-Moshi Chat View shows bold words. Pi’s terminal turns the exact status words into colored pills with icons, leaving the counts and punctuation outside. No device detection or Moshi hook changes are needed. Existing bracket-style replies still render in Pi; the fork does not rewrite chat history.
+Moshi Chat View shows bold words. Pi’s terminal turns the exact status words into colored pills with icons, grouping short result counts inside the pill and leaving punctuation outside. No device detection or Moshi hook changes are needed. Existing bracket-style replies still render in Pi; the fork does not rewrite chat history.
 
 It changes only what is drawn. Stored messages, copied text and HTML exports keep the original Markdown. It calls no model and costs nothing to run.
+
+Short replies lead with the answer. Longer replies use compact bullets and group outstanding asks at the end. Malay labels and plan headings follow [the reference extension](https://github.com/huzairulshazmey/my-skill/tree/main/extensions/pi-emphasis), using sentence case: `**Hasil:** **Lulus** 12/12`.
 
 ## Requirements
 
@@ -79,7 +81,7 @@ pi
 An agent writes pills only when it is told how. In Pi's terminal interface the extension adds a `reply_style` section to the system prompt on every run, so there is nothing to paste into an `AGENTS.md`. The section tells the agent:
 
 - which words to use for each color, and that every failure, ask and unchecked claim needs its pill
-- to open a reply with the kind of work it understood, and to mark consequences and ownership
+- to use a mode when a longer report needs context, and to mark consequences and ownership
 - to follow each attention pill with the action it calls for, such as the fastest check after `**Unverified**`
 - to write labels as plain words, because the extension adds the icons
 

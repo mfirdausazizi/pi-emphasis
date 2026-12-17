@@ -74,6 +74,29 @@ const SYNONYMS: Record<string, string> = {
 	fail: "Failed", failing: "Failed", error: "Failed", waiting: "Pending", "needs review": "Review",
 };
 
+// Malay words read as their English key for tone and icon, but display as written,
+// so a Malay reply keeps Malay pills and labels.
+export const MALAY_PILLS: Record<string, string> = {
+	selesai: "done", lulus: "passed", dibaiki: "fixed", diperhatikan: "observed", disyorkan: "recommended", kekal: "keep", sedia: "ready", digabung: "merged", disahkan: "verified",
+	gagal: "failed", disekat: "blocked", rosak: "broken", "tak selamat": "unsafe",
+	"perlu kau": "needs you", "perlu anda": "needs you", keputusan: "decision", "belum disahkan": "unverified", separa: "partial", dilangkau: "skipped",
+	"sedang berjalan": "in progress", menunggu: "pending", berisiko: "at risk", semakan: "review", basi: "stale", draf: "draft",
+	"kos duit": "costs money", memusnahkan: "destructive", "tak boleh undo": "irreversible",
+	"sumbang saran": "brainstorm", siasat: "investigate", pratonton: "preview", laksana: "implement",
+	"milik sendiri": "owned", dikongsi: "shared", "milik luar": "foreign",
+	disimpulkan: "inferred", baru: "new", berubah: "changed", pilihan: "optional",
+};
+const MALAY_LABELS: Record<string, string> = {
+	dapatan: "finding", punca: "cause", pembaikan: "fix", risiko: "risk", had: "limits", seterusnya: "next", "langkah seterusnya": "next",
+	pilihan: "options", cadangan: "options", keputusan: "decision", hasil: "result", kenapa: "why", bagaimana: "how", kos: "cost",
+	peraturan: "rule", contoh: "example", disemak: "checked", bukti: "evidence", pelan: "plan", kesan: "effect", kesimpulan: "verdict",
+	idea: "ideas", fail: "file", cawangan: "branch", semakan: "review",
+	isu: "issue", masalah: "issue", matlamat: "goal", "siap bila": "done when",
+};
+const MALAY_ACTIONS: Record<string, string> = {
+	semak: "check", buat: "do", seterusnya: "next", "buka sekatan": "unblock", baki: "left", jalankan: "run", kawal: "guard", lihat: "see",
+};
+
 /** The icon a heading or a line's leading bold label takes from its word. */
 const LABEL_ICONS: Record<string, string> = {
 	finding: "\uf002", terminal: "\uf120", folder: "\uf07b", file: "\uf15b", branch: "\uf126", review: "\uf06e",
@@ -81,12 +104,16 @@ const LABEL_ICONS: Record<string, string> = {
 	undo: "\uf0e2", options: "\uf0ca", result: "\uf11e", why: "\uf059", how: "\uf013", cost: "\uf155", rule: "\uf0e3",
 	example: "\uf121", checked: "\uf00c", pills: "\uf02b", colors: "\uf1fc", icons: "\uf005", scoreboard: "\uf080",
 	verdict: "\uf0e3", effect: "\uf140", evidence: "\uf06e", plan: "\uf0ae", status: "\uf012", decision: "\uf126",
+	// Plan sections (pi-spec-present): reader-first lines and canonical headings.
+	issue: "\uf188", goal: "\uf140", "done when": "\uf00c", "non-goals": "\uf05e", "context & assumptions": "\uf05a",
+	"detailed implementation plan": "\uf0ae", "overall acceptance criteria": "\uf046", "testing & verification strategy": "\uf0c3",
+	"rollback / safety notes": "\uf0e2", "risks and constraints": "\uf071", validation: "\uf0c3",
 };
 
 // A label may open with its own Private Use Area glyph, which wins over the table's icon.
 const OWN_ICON = /^\s*([\ue000-\uf8ff]|[\u{f0000}-\u{ffffd}])\s*/u;
 
-const KNOWN = [...new Set([...Object.values(TONE_WORDS).flat(), ...Object.keys(PILL_ICONS), ...Object.keys(SYNONYMS)])].sort((a, b) => b.length - a.length);
+const KNOWN = [...new Set([...Object.values(TONE_WORDS).flat(), ...Object.keys(PILL_ICONS), ...Object.keys(SYNONYMS), ...Object.keys(MALAY_PILLS)])].sort((a, b) => b.length - a.length);
 
 /** A pill label read as its word: a known word may be followed by detail ("Passed 12/12", "Failed: 3 tests"). */
 function splitLabel(label: string): { icon: string | undefined; word: string; key: string } {
@@ -95,7 +122,7 @@ function splitLabel(label: string): { icon: string | undefined; word: string; ke
 	const lower = text.toLowerCase();
 	const known = KNOWN.find((k) => lower === k || (lower.startsWith(k) && /[ :]/.test(lower[k.length])));
 	const canonical = known ? SYNONYMS[known] : undefined;
-	const key = (canonical ?? known ?? lower).toLowerCase();
+	const key = (canonical ?? (known && MALAY_PILLS[known]) ?? known ?? lower).toLowerCase();
 	const word = canonical && known ? canonical + text.slice(known.length) : text;
 	return { icon: own?.[1] ?? PILL_ICONS[key], word, key };
 }
@@ -149,8 +176,13 @@ export function createPalette(theme: ThemeLike, boldColor = "mdLink"): Palette {
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 // Only the exact status vocabulary is reserved; ordinary bold phrases keep their meaning.
-const STATUS_WORDS = new Set([...Object.values(VOCABULARY).flatMap((v) => v.core), ...CONTEXT_WORDS]);
-const BOLD_STATUS = /(?<![\\*])\*\*([^\s*][^*]{0,31})\*\*(?!\*)/g;
+const sentenceCase = (word: string) => word[0].toUpperCase() + word.slice(1);
+const STATUS_WORDS = new Set([
+	...Object.values(VOCABULARY).flatMap((v) => v.core), ...CONTEXT_WORDS, ...Object.keys(MALAY_PILLS).map(sentenceCase),
+]);
+// Group short result counts, not arbitrary numbers like a version after "Live".
+const COUNTED = new Set(["passed", "failed", "done", "skipped", "pending", "needs you"]);
+const BOLD_STATUS = /(?<![\\*])\*\*([^\s*][^*]{0,31})\*\*(?!\*)( \d{1,6}(?:\/\d{1,6})?(?=$|\s|[.,;:!?](?!\d)|\|))?/g;
 // Escaped bold markers, bold markers, or a legacy [[pill]] of 1-32 characters.
 const INLINE = /(\\*)(\*\*|__)|\[\[([^\[\]\n]{1,32})\]\]/g;
 
@@ -180,13 +212,14 @@ export function decorate(markdown: string, palette: Palette): string {
 const ACTION_ICONS: Record<string, string> = {
 	check: "\uf046", do: "\uf0a4", next: "\uf061", unblock: "\uf09c", left: "\uf141", run: "\uf04b", guard: "\uf132", undo: "\uf0e2", see: "\uf08e",
 };
-const ACTION_LABEL = new RegExp(`(\\*\\*)(${Object.keys(ACTION_ICONS).join("|")})(:\\*\\*)`, "gi");
+const actionIcon = (word: string) => ACTION_ICONS[word] ?? ACTION_ICONS[MALAY_ACTIONS[word] ?? ""];
+const ACTION_LABEL = new RegExp(`(\\*\\*)(${[...Object.keys(ACTION_ICONS), ...Object.keys(MALAY_ACTIONS)].join("|")})(:\\*\\*)`, "gi");
 
 /** Prefix a known label with its icon, unless it already opens with a glyph. */
 function withLabelIcon(label: string): string {
 	if (OWN_ICON.test(label) || process.env.PI_EMPHASIS_PILL_ICONS === "0") return label;
 	const word = label.replace(/[:\s]+$/, "").trim().toLowerCase();
-	const icon = LABEL_ICONS[word] ?? (label.trimEnd().endsWith(":") ? ACTION_ICONS[word] : undefined);
+	const icon = LABEL_ICONS[MALAY_LABELS[word] ?? word] ?? (label.trimEnd().endsWith(":") ? actionIcon(word) : undefined);
 	return icon ? `${icon} ${label}` : label;
 }
 
@@ -220,9 +253,15 @@ function decorateLine(line: string, palette: Palette, open: string, close: strin
 		}
 		let prose = part;
 		// Reuse the legacy pill renderer before a leading label like Decision can pick up an icon.
-		if (palette.pills) prose = prose.replace(BOLD_STATUS, (span, word: string) => STATUS_WORDS.has(word) ? `[[${word}]]` : span);
+		if (palette.pills) {
+			prose = prose.replace(BOLD_STATUS, (span, word: string, count = "") => {
+				if (!STATUS_WORDS.has(word)) return span;
+				if (count && COUNTED.has(splitLabel(word).key)) return `[[${word}${count}]]`;
+				return `[[${word}]]${count}`;
+			});
+		}
 		if (i === 0) prose = prose.replace(LEAD_LABEL, (_, before: string, label: string, after: string) => before + withLabelIcon(label) + after);
-		if (process.env.PI_EMPHASIS_PILL_ICONS !== "0") prose = prose.replace(ACTION_LABEL, (_, before: string, word: string, after: string) => `${before}${ACTION_ICONS[word.toLowerCase()]} ${word}${after}`);
+		if (process.env.PI_EMPHASIS_PILL_ICONS !== "0") prose = prose.replace(ACTION_LABEL, (_, before: string, word: string, after: string) => `${before}${actionIcon(word.toLowerCase())} ${word}${after}`);
 		if (palette.passed) prose = prose.replace(/[✓✔]/g, (m) => palette.passed!(m) + (inBold ? open : ""));
 		if (palette.failed) prose = prose.replace(/[✗✘]/g, (m) => palette.failed!(m) + (inBold ? open : ""));
 		if (palette.arrow) prose = prose.replace(/→/g, (m) => palette.arrow!(m) + (inBold ? open : ""));
@@ -250,25 +289,26 @@ function decorateLine(line: string, palette: Palette, open: string, close: strin
 }
 
 const pills = (words: string[]) => words.map((w) => `**${w}**`).join(", ");
-const titled = (words: string[]) => words.map((w) => w[0].toUpperCase() + w.slice(1)).join(", ");
+const titled = (words: string[]) => words.map(sentenceCase).join(", ");
 
 /** The reply-style rules given to the model, with every word list read from the tables that draw them. */
 export function replyGuidance(): string {
 	const v = VOCABULARY;
 	return `Use standard Markdown that reads naturally in Moshi Chat View and in Pi. Only Pi adds icons and colored pills.
 
-- **Label every reply.** Start the first substantive line with a bold label, even for a one-line update, and give each subject in a multi-part reply a short heading or a bullet with a bold lead label. Use a colon inside a bold lead label, as in **Result:** or **Decision:**; the terminal adds its icon. Never type icon glyphs. Labels with an icon: ${titled(Object.keys(LABEL_ICONS))}. Prefer these; any other label shows without an icon.
-- **Shape follows information.** Use \`├──\` and \`└──\` for what belongs to what, \`→\` for a sequence, \`✓\` or \`✗\` beside a checked item. Write tree rows as indented lines directly under their parent with no list dash, one line per row. A one-line answer can stay one line.
-- **Bold the anchor terms.** Treat the projects, components, choices, options, and statuses under discussion as the nodes of a graph, and bold them where they carry the point: a first mention in a section, a bullet's lead label such as **Cause:**, and the recommendation or decision the user must make. One to three bold spans per paragraph or bullet; bolding every noun erases the signal. Italicize sparingly, for contrast and meaning-changing words such as *not*, *only*, or *unverified*.
+- **Layout.** Lead with the answer. A short reply can be one line: **Result:** **Passed** 12/12 tests. Do not stack a mode, label and status on the same line.
+- For longer replies, separate topics with a blank line. Use a short heading or a list of parallel bullets, not both for the same point. Start each bullet with one bold label such as **Cause:** or **Fix:**. Never type icon glyphs.
+- Keep one point per line. Use → for a sequence, ✓ or ✗ for checks, and indented ├── and └── rows only for a hierarchy. Prefer a list to a wide table on a phone.
+- Bold only the key term or decision. Avoid repeating a status in the heading, summary and closing line.
 - **Pills are required, not optional.** Write each status as an exact bold word or phrase beside its subject. Example: **Result:** **Passed** 12/12 tests. Keep counts, punctuation and details outside the bold span. Never use double brackets for statuses, even if earlier replies did. A pill names a state or an ask, never an adjective. Use exactly these words so the same state always reads the same:
   - **Red, something is wrong:** ${pills(v.error.core)}. Every failure and blocker carries one.
   - **Yellow, look here:** ${pills(v.warning.core)}. **Needs you** is an action only the user can take; **Decision** is a call only the user makes. Every ask and every unchecked claim carries one.
   - **Green, settled:** ${pills(v.success.core)}.
   - **Solid red, consequences:** ${pills(v.danger.core)}. Required beside any action that has one, before taking it.
-  - **Cyan, kind of work:** open every substantive reply with the kind of work you understood the request to be: ${pills(v.mode.core)}. Brainstorm is options and a recommendation, Investigate is evidence, Preview and Implement are a working result, Qualify is rigorous proof.
+  - **Cyan, kind of work:** when a longer report needs context, open with one of: ${pills(v.mode.core)}. Brainstorm is options and a recommendation, Investigate is evidence, Preview and Implement are a working result, Qualify is rigorous proof.
   - **Blue, ownership:** ${pills(v.owner.core)} beside any program, file, service, or configuration you changed or propose to change outside the task's own files: created by this task, also used by others, or belonging to someone else.
   - **Soft blue, context:** ${pills(CONTEXT_WORDS)}.
-- **Pill placement.** Mark evidence claims with **Observed** (witnessed in the real system), **Inferred** (reasoned from other signals), or **Unverified** (not checked). Examples: **Passed** 12/12, **Failed**: 3 tests. One pill per bullet or table cell, with two exceptions: a sequence line joined by \`→\`, and a scoreboard, which is one line of counts such as **Done** 6, **Failed** 1, **Needs you** 1 under the opening sentence of a long report. In a long reply, repeat every **Needs you** and **Decision** in a closing line. Never put pills in headings, and do not invent new status words.
+- **Pill placement.** Mark evidence claims with **Observed** (witnessed in the real system), **Inferred** (reasoned from other signals), or **Unverified** (not checked). Examples: **Passed** 12/12, **Failed**: 3 tests. One pill per bullet or table cell, with two exceptions: a sequence line joined by \`→\`, and a scoreboard, which is one line of counts such as **Done** 6, **Failed** 1, **Needs you** 1 under the opening sentence of a long report. Put outstanding asks together at the end instead of repeating them. Never put pills in headings, and do not invent new status words.
 - **Every attention pill carries its action.** Follow the pill with the one fact the user needs to act on it, introduced by a bold lead-in word ending in a colon. These lead-ins get an icon: ${titled(Object.keys(ACTION_ICONS))}. Required for every red, yellow, and solid red pill and for **Inferred**; optional for green ones.
   - **Unverified** means you *could not* check. If you can run the check yourself, run it and report the result instead. Otherwise give the fastest check and who can run it: "the new color on your screen. **Check:** reload and look at the first pill."
   - **Needs you**: the exact action and what it unblocks. "**Do:** sign in to the staging dashboard; then I can read the deploy log."
@@ -284,6 +324,7 @@ export function replyGuidance(): string {
   - **Inferred**: what it was inferred from. "From the last three deploy logs; I did not reproduce it."
   - **Done**, **Fixed**, or **Live**: where to see it. "**See:** the address, file, or command that shows it."
 - **Headings and code.** Use \`##\` headings; \`###\` and deeper show their hash marks. Reserve inline code for literals the user may copy or search (paths, commands, exact identifiers); otherwise name subjects in plain words. Blockquotes render dim: asides only, never a caveat the user must see.
+- **Language.** Match the user’s language. In Malay use sentence case, e.g. **Hasil:** **Lulus** 12/12 or **Belum disahkan**. **Semak:** buka aplikasi.
 - **Copyable text stays clean.** Keep pills out of paths, commands, code, literal output, and machine-readable data. Omit pills and tree shapes when the user asks for plain text, ASCII, or an exact format.`;
 }
 

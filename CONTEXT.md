@@ -4,9 +4,9 @@ Pi Emphasis changes how an assistant reply is drawn in Pi's terminal. It never c
 
 ## Glossary
 
-- **Pill**: a bold status such as `**Passed**`, drawn as a rounded chip in Pi and ordinary bold in Moshi. Only exact core and context words match. `[[Word]]` remains supported for old replies.
+- **Pill**: a bold status such as `**Passed**`, drawn as a rounded chip in Pi and ordinary bold in Moshi. Exact core, context and sentence-case Malay words match. `[[Word]]` remains supported for old replies.
 - **Word**: the known term a pill starts with, such as Done or Needs you. Legacy brackets ignore case and extra spaces.
-- **Detail**: counts or qualifiers outside the bold status (`**Passed** 12/12`). Legacy brackets also accept details inside the pill.
+- **Detail**: counts or qualifiers outside the bold status (`**Passed** 12/12`). Pi includes short integer counts and ratios inside result pills. Legacy brackets also accept details inside the pill.
 - **Tone**: the color group a word belongs to: error, warning, success, danger, mode, owner, or neutral for any unknown word.
 - **Synonym**: a word that is displayed as another word, so one state always reads the same (Completed is shown as Done).
 - **Label**: a `##` heading, or bold text that opens a line or list item. A known label takes an icon.
